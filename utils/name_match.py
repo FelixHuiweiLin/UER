@@ -1,4 +1,8 @@
+from agents.dler import DualLogitsExperienceReplay
+from agents.uer import UnbiasExperienceReplay
+from utils.buffer.dlmu_update import DualLogitsMemoryUpdate
 from agents.gdumb import Gdumb
+from continuum.dataset_scripts.TinyImageNet import TinyImageNet
 from continuum.dataset_scripts.cifar100 import CIFAR100
 from continuum.dataset_scripts.cifar10 import CIFAR10
 from continuum.dataset_scripts.core50 import CORE50
@@ -21,6 +25,8 @@ from utils.buffer.sc_retrieve import Match_retrieve
 from utils.buffer.mem_match import MemMatch_retrieve
 
 data_objects = {
+    'tiny_imagenet': TinyImageNet,
+    'tinyimagenet': TinyImageNet,
     'cifar100': CIFAR100,
     'cifar10': CIFAR10,
     'core50': CORE50,
@@ -29,6 +35,8 @@ data_objects = {
 }
 
 agents = {
+    'DLER': DualLogitsExperienceReplay,
+    'UER': UnbiasExperienceReplay,
     'ER': ExperienceReplay,
     'EWC': EWC_pp,
     'AGEM': AGEM,
@@ -49,6 +57,7 @@ retrieve_methods = {
 }
 
 update_methods = {
+    'DLMU': DualLogitsMemoryUpdate,
     'random': Reservoir_update,
     'GSS': GSSGreedyUpdate,
     'ASER': ASER_update

@@ -175,7 +175,14 @@ class ContinualLearner(torch.nn.Module, metaclass=abc.ABCMeta):
                         correct_cnt = (np.array(self.old_labels)[
                                            pred_label.tolist()] == batch_y.cpu().numpy()).sum().item() / batch_y.size(0)
                     else:
-                        logits = self.model.forward(batch_x)
+                        if self.params.agent in ('DLER', 'UER'):
+                            cos, dot, _ = self.model.cheat_forward(batch_x)
+                            logits = cos if getattr(self.params, 'uer_beta', 0.5) == 0 else dot
+                            mask = torch.ones_like(logits, dtype=torch.bool)
+                            mask[:, self.old_labels] = False
+                            logits = logits.masked_fill(mask, -1e9)
+                        else:
+                            logits = self.model.forward(batch_x)
                         _, pred_label = torch.max(logits, 1)
                         correct_cnt = (pred_label == batch_y).sum().item()/batch_y.size(0)
 

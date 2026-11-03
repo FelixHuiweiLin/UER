@@ -9,6 +9,8 @@ default_trick = {'labels_trick': False, 'kd_trick': False, 'separated_softmax': 
 
 
 input_size_match = {
+    'tiny_imagenet': [3, 64, 64],
+    'tinyimagenet': [3, 64, 64],
     'cifar100': [3, 32, 32],
     'cifar10': [3, 32, 32],
     'core50': [3, 128, 128],
@@ -18,6 +20,8 @@ input_size_match = {
 
 
 n_classes = {
+    'tiny_imagenet': 200,
+    'tinyimagenet': 200,
     'cifar100': 100,
     'cifar10': 10,
     'core50': 50,
@@ -27,6 +31,8 @@ n_classes = {
 
 
 transforms_match = {
+    'tiny_imagenet': transforms.Compose([transforms.ToTensor()]),
+    'tinyimagenet': transforms.Compose([transforms.ToTensor()]),
     'core50': transforms.Compose([
         transforms.ToTensor(),
         ]),
@@ -45,8 +51,13 @@ transforms_match = {
 
 def setup_architecture(params):
     nclass = n_classes[params.data]
+    if params.agent in ('DLER', 'UER'):
+        from models.dler import DualLogitsResNet
+        height, width = input_size_match[params.data][1:]
+        feature_dim = 160 * (((height + 7) // 8) // 4) * (((width + 7) // 8) // 4)
+        return DualLogitsResNet(nclass, feature_dim)
     if params.agent in ['SCR', 'SCP']:
-        if params.data == 'mini_imagenet':
+        if params.data in ('mini_imagenet', 'tiny_imagenet', 'tinyimagenet'):
             return SupConResNet(640, head=params.head)
         return SupConResNet(head=params.head)
     if params.agent == 'CNDPM':
@@ -60,7 +71,7 @@ def setup_architecture(params):
         model = Reduced_ResNet18(nclass)
         model.linear = nn.Linear(2560, nclass, bias=True)
         return model
-    elif params.data == 'mini_imagenet':
+    elif params.data in ('mini_imagenet', 'tiny_imagenet', 'tinyimagenet'):
         model = Reduced_ResNet18(nclass)
         model.linear = nn.Linear(640, nclass, bias=True)
         return model

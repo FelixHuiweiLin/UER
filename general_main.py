@@ -48,10 +48,10 @@ if __name__ == "__main__":
 
     ########################Agent#########################
     parser.add_argument('--agent', dest='agent', default='ER',
-                        choices=['ER', 'EWC', 'AGEM', 'CNDPM', 'LWF', 'ICARL', 'GDUMB', 'ASER', 'SCR'],
+                        choices=['DLER', 'UER', 'ER', 'EWC', 'AGEM', 'CNDPM', 'LWF', 'ICARL', 'GDUMB', 'ASER', 'SCR'],
                         help='Agent selection  (default: %(default)s)')
-    parser.add_argument('--update', dest='update', default='random', choices=['random', 'GSS', 'ASER'],
-                        help='Update method  (default: %(default)s)')
+    parser.add_argument('--update', dest='update', default=None, choices=['DLMU', 'random', 'GSS', 'ASER'],
+                        help='Memory update (default: DLMU for DLER, random otherwise)')
     parser.add_argument('--retrieve', dest='retrieve', default='random', choices=['MIR', 'random', 'ASER', 'match', 'mem_match'],
                         help='Retrieve method  (default: %(default)s)')
 
@@ -186,6 +186,26 @@ if __name__ == "__main__":
                         help='warmup of buffer before retrieve')
     parser.add_argument('--head', type=str, default='mlp',
                         help='projection head')
+    parser.add_argument('--uer_alpha', type=float, default=1.0, help='Current cosine CE weight')
+    parser.add_argument('--uer_beta', type=float, default=0.5, help='Replay dot CE weight')
+    parser.add_argument('--uer_scale', type=float, default=None, help='Supervised contrastive loss weight (DLER: 0.5, UER: 0)')
+    parser.add_argument('--mem_per_class', type=int, default=None, help='Optional DLMU per-class capacity limit')
+    parser.add_argument('--tiny_imagenet_root', default=None, help='Raw Tiny-ImageNet directory (default: datasets/tiny-imagenet-200)')
+    parser.add_argument('--tiny_imagenet_cache', default=None, help='Tiny-ImageNet NumPy cache directory (default: datasets/tiny_imagenet)')
     args = parser.parse_args()
+    if args.data in ('tiny_imagenet', 'tinyimagenet') and args.cl_type == 'nc' and args.num_tasks != 20:
+        parser.error('Tiny-ImageNet NC requires --num_tasks 20')
+    if args.update is None:
+        args.update = 'DLMU' if args.agent == 'DLER' else 'random'
+    if args.uer_scale is None:
+        args.uer_scale = 0.0 if args.agent == 'UER' else 0.5
+    if args.agent == 'UER' and (args.update != 'random' or args.uer_scale != 0):
+        parser.error('--agent UER requires --update random and --uer_scale 0')
+    if not 0 <= args.uer_alpha <= 1 or not 0 <= args.uer_beta <= 1 or args.uer_scale < 0:
+        parser.error('uer_alpha/beta must be in [0, 1], uer_scale must be nonnegative')
+    if args.mem_size < 0 or args.test_batch <= 0 or (args.mem_per_class is not None and args.mem_per_class <= 0):
+        parser.error('Invalid memory capacity, per-class limit or test batch size')
+    if args.update == 'DLMU' and args.agent != 'DLER':
+        parser.error('--update DLMU requires --agent DLER')
     args.cuda = torch.cuda.is_available()
     main(args)
