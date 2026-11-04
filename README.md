@@ -137,7 +137,7 @@ python general_main.py --num_runs 10 --seed 2026 --data mini_imagenet --cl_type 
 | `--update` | Memory update method. | DLER: `DLMU`; UER: `random` |
 | `--mem_size` | Total memory capacity. | `1000` |
 | `--mem_per_class` | Optional per-class capacity limit for DLMU. | No additional limit |
-| `--num_runs` | Number of experiment runs. | `1` |
+| `--num_runs` | Number of experiment runs. | `10` |
 
 The examples use the same seed and memory capacity for both methods on their shared datasets, CIFAR-100 and Mini-ImageNet. Set `--num_runs 10` for ten runs. The backbone is a reduced ResNet18 with `nf=20`.
 
